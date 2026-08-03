@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { useCurrentAccount, useSignTransaction, useSuiClient } from '@mysten/dapp-kit';
+import { useCurrentAccount, useSignAndExecuteTransaction, useSuiClient } from '@/hooks/useSuiDApp';
 import { Transaction } from '@mysten/sui/transactions';
 import { SUI_CONFIG } from '@/lib/sui-config';
 import { toast } from 'react-hot-toast';
 
 export default function RepUSDTokens() {
   const currentAccount = useCurrentAccount();
-  const { mutate: signTransaction } = useSignTransaction();
+  const { mutate: executeTransaction } = useSignAndExecuteTransaction();
   const client = useSuiClient();
   const [amount, setAmount] = useState<number>(100);
   const [loading, setLoading] = useState<boolean>(false);
@@ -18,27 +18,18 @@ export default function RepUSDTokens() {
     const fetchRepUSDData = async () => {
       try {
         // Query for RepUSD_Manager objects
-        const managers = await client.getOwnedObjects({
-          owner: SUI_CONFIG.DEPLOYER_ADDRESS,
-          options: { showContent: true },
-          filter: {
-            StructType: `${SUI_CONFIG.PACKAGE_ID}::rep_usd::REPUSD_Manager`
-          }
-        });
+        const managers = await client.ownedObjects(SUI_CONFIG.DEPLOYER_ADDRESS, `${SUI_CONFIG.PACKAGE_ID}::rep_usd::REPUSD_Manager`);
 
-        if (managers.data && managers.data.length > 0) {
-          setManagerObject(managers.data[0].data?.objectId || null);
+        if (managers.length > 0) {
+          setManagerObject(managers[0].objectId);
         }
 
         // Only fetch balance if we have a connected wallet
         if (currentAccount?.address) {
-          const coins = await client.getCoins({
-            owner: currentAccount.address,
-            coinType: `${SUI_CONFIG.PACKAGE_ID}::rep_usd::REPUSD`
-          });
+          const coins = await client.coins(currentAccount.address, `${SUI_CONFIG.PACKAGE_ID}::rep_usd::REPUSD`);
 
           // Calculate total balance
-          const total = coins.data.reduce((acc, coin) => acc + BigInt(coin.balance), BigInt(0));
+          const total = coins.reduce((acc, coin) => acc + BigInt(coin.balance), BigInt(0));
           setRepUSDBalance(formatBalance(total));
         }
       } catch (error) {
@@ -84,22 +75,15 @@ export default function RepUSDTokens() {
       });
 
       // Sign and execute the transaction
-      const result = await signTransaction({
-        transaction: tx,
-      });
-
-      console.log('Mint transaction signed:', result);
-      toast.success(`Transaction signed! RepUSD tokens will be minted shortly.`);
+      await new Promise((resolve, reject) => executeTransaction({ transaction: tx }, { onSuccess: resolve, onError: reject }));
+      toast.success('RepUSD tokens minted successfully.');
       
       // Refresh balance after a short delay to allow transaction to process
       setTimeout(async () => {
         try {
-          const coins = await client.getCoins({
-            owner: currentAccount.address,
-            coinType: `${SUI_CONFIG.PACKAGE_ID}::rep_usd::REPUSD`
-          });
+          const coins = await client.coins(currentAccount.address, `${SUI_CONFIG.PACKAGE_ID}::rep_usd::REPUSD`);
           
-          const total = coins.data.reduce((acc, coin) => acc + BigInt(coin.balance), BigInt(0));
+          const total = coins.reduce((acc, coin) => acc + BigInt(coin.balance), BigInt(0));
           setRepUSDBalance(formatBalance(total));
         } catch (err) {
           console.error('Error refreshing balance:', err);

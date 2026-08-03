@@ -1,6 +1,6 @@
 "use client";
 
-import { ConnectButton, useCurrentAccount } from "@mysten/dapp-kit";
+import { ConnectButton, useCurrentAccount } from "@/hooks/useSuiDApp";
 import { Button } from "./ui/button";
 import { useState, useEffect } from "react";
 import { Wallet } from "lucide-react";
@@ -158,7 +158,7 @@ export function WalletConnectButton({
                 Please connect your wallet to donate
               </p>
             )}
-            <CustomConnectButton connectText="Connect Wallet to Donate" />
+            <CustomConnectButton />
           </div>
         )}
       </div>

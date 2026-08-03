@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { useCurrentAccount, useSignAndExecuteTransaction, useSuiClient } from '@mysten/dapp-kit';
+import { useCurrentAccount, useSignAndExecuteTransaction, useSuiClient } from '@/hooks/useSuiDApp';
 import { Transaction } from '@mysten/sui/transactions';
 import { bcs } from '@mysten/sui/bcs';
 import { SUI_CONFIG } from '@/lib/sui-config';
@@ -28,13 +28,10 @@ export default function SgUSDTokens() {
 
         // Only fetch balance if we have a connected wallet
         if (currentAccount?.address) {
-          const coins = await client.getCoins({
-            owner: currentAccount.address,
-            coinType: `${SUI_CONFIG.PACKAGE_ID}::sg_usd::SG_USD`
-          });
+          const coins = await client.coins(currentAccount.address, `${SUI_CONFIG.PACKAGE_ID}::sg_usd::SG_USD`);
 
           // Calculate total balance
-          const total = coins.data.reduce((acc, coin) => acc + BigInt(coin.balance), BigInt(0));
+          const total = coins.reduce((acc, coin) => acc + BigInt(coin.balance), BigInt(0));
           setSgUSDBalance(formatBalance(total));
         }
       } catch (error) {
@@ -112,12 +109,9 @@ export default function SgUSDTokens() {
       // Refresh balance after a short delay to allow transaction to process
       setTimeout(async () => {
         try {
-          const coins = await client.getCoins({
-            owner: currentAccount.address,
-            coinType: `${SUI_CONFIG.PACKAGE_ID}::sg_usd::SG_USD`
-          });
+          const coins = await client.coins(currentAccount.address, `${SUI_CONFIG.PACKAGE_ID}::sg_usd::SG_USD`);
           
-          const total = coins.data.reduce((acc, coin) => acc + BigInt(coin.balance), BigInt(0));
+          const total = coins.reduce((acc, coin) => acc + BigInt(coin.balance), BigInt(0));
           setSgUSDBalance(formatBalance(total));
         } catch (err) {
           console.error('Error refreshing balance:', err);

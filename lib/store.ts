@@ -2,7 +2,7 @@
 
 import { create } from 'zustand';
 import { Campaign } from './sui-campaigns';
-import { SuiClient } from '@mysten/sui/client';
+import type { SuiCoreClient } from './sui-client';
 
 // Define the store state interface
 interface StoreState {

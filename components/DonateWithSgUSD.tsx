@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, ChangeEvent, useCallback } from "react";
-import { useCurrentAccount, useSuiClient, useSignAndExecuteTransaction } from '@mysten/dapp-kit';
+import { useCurrentAccount, useSuiClient, useSignAndExecuteTransaction } from '@/hooks/useSuiDApp';
 import { Transaction } from '@mysten/sui/transactions';
 import { SUI_CONFIG } from '@/lib/sui-config';
 import { useSuiCampaigns } from '@/hooks/useSuiCampaigns';
@@ -247,20 +247,16 @@ export default function DonateWithSgUSD({
       // Extract the object ID of the NFT receipt from the transaction result
       let nftObjectId = '';
       try {
-        // Look for created objects in the transaction effects
-        const createdObjects = result.effects?.created || [];
-        // Find the NFT receipt object (it will have the donation_receipt::DonationReceipt type)
-        const nftObject = createdObjects.find((obj: any) => 
-          obj.owner === 'Owned' && 
-          obj.reference?.objectId && 
-          obj.type?.includes(`${SUI_CONFIG.PACKAGE_ID}::donation_receipt::DonationReceipt`)
+        // Find the receipt among objects created by the confirmed transaction.
+        const nftObject = result.createdObjects.find((object) =>
+          object.type === `${SUI_CONFIG.PACKAGE_ID}::donation_receipt::DonationReceipt`
         );
         
-        if (nftObject?.reference?.objectId) {
-          nftObjectId = nftObject.reference.objectId;
+        if (nftObject) {
+          nftObjectId = nftObject.objectId;
           console.log('Found NFT receipt object ID:', nftObjectId);
         } else {
-          console.warn('No NFT receipt object found in transaction effects:', result.effects);
+          console.warn('No NFT receipt object found in confirmed created objects:', result.createdObjects);
         }
       } catch (error) {
         console.error('Error extracting NFT object ID:', error);

@@ -1,7 +1,8 @@
-import { SuiClient } from '@mysten/sui/client';
+import { SUI_GRPC_URLS } from '../lib/sui-client';
+import { decodeEd25519PrivateKey } from '../lib/initialize-registry';
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519';
+import { SuiGrpcClient } from '@mysten/sui/grpc';
 import { Transaction } from '@mysten/sui/transactions';
-import { fromB64 } from '@mysten/sui/utils';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as dotenv from 'dotenv';
@@ -15,9 +16,7 @@ const PACKAGE_ID = '0x5c7414d9c80d574eb954fb8b0be1aac9af117bce19866a33f562776438
 const TREASURY_ID = '0xf4f215afefb15624c0993f8313f2507823cd86a1d11ed90b36034381f9ba0f55';
 
 // Initialize Sui client
-const client = new SuiClient({
-  url: 'https://fullnode.testnet.sui.io',
-});
+const client = new SuiGrpcClient({ network: 'testnet', baseUrl: SUI_GRPC_URLS.testnet });
 
 async function main() {
   try {
@@ -30,7 +29,7 @@ async function main() {
     }
     
     // Create keypair from private key
-    const privateKeyBytes = fromB64(privateKeyBase64);
+    const privateKeyBytes = decodeEd25519PrivateKey(privateKeyBase64);
     const keypair = Ed25519Keypair.fromSecretKey(privateKeyBytes);
     const address = keypair.getPublicKey().toSuiAddress();
     
@@ -41,33 +40,32 @@ async function main() {
     const tx = new Transaction();
     
     tx.moveCall({
-      target: `${PACKAGE_ID}::crowdfunding::init`,
+      target: `${PACKAGE_ID}::crowdfunding::initialize_registry`,
       arguments: [],
     });
     
-    const { digest, effects } = await client.signAndExecuteTransaction({
+    const result = await client.signAndExecuteTransaction({
       transaction: tx,
       signer: keypair,
+      include: { effects: true, objectTypes: true },
     });
+    const executed = result.Transaction ?? result.FailedTransaction;
+    if (result.$kind !== 'Transaction' || !executed.status.success) {
+      throw new Error(`Registry initialization failed: ${executed.status.error?.message ?? 'unknown execution failure'}`);
+    }
+    const digest = executed.digest;
     
     console.log(`Transaction executed with digest: ${digest}`);
     
     // Extract Registry ID from transaction effects
     let registryId = '';
-    if (effects?.created) {
-      // In the new Sui SDK, we need to check the created objects differently
-      // The type information is no longer directly accessible from the created objects
-      // We can use other properties to identify the Registry object
-      const registryObject = effects.created.find(obj => {
-        // We can identify the Registry object by its owner or other characteristics
-        // For now, we'll assume it's the first created object (this might need adjustment based on your contract)
-        return true; // This will select the first created object
-      });
-      
-      if (registryObject && registryObject.reference) {
-        registryId = registryObject.reference.objectId;
-        console.log(`Registry created with ID: ${registryId}`);
-      }
+    const registryType = `${PACKAGE_ID}::crowdfunding::Registry`;
+    const registryObject = executed.effects.changedObjects.find((object) =>
+      object.idOperation === 'Created' && executed.objectTypes[object.objectId] === registryType
+    );
+    if (registryObject) {
+      registryId = registryObject.objectId;
+      console.log(`Registry created with ID: ${registryId}`);
     }
     
     if (!registryId) {

@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { CheckCircle, Info, Terminal, Copy, ExternalLink } from "lucide-react";
 import { SUI_CONFIG } from "../lib/sui-config";
-import { useWallets, useSuiClient } from "@mysten/dapp-kit";
+import { useCurrentAccount, useSuiClient, useSuiDAppKit } from "@/hooks/useSuiDApp";
 import { WalletConnectButton } from "./WalletConnectButton";
 import { initializeRegistry } from "../lib/sui-campaigns";
 
@@ -17,11 +17,8 @@ export default function InitializeRegistry() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const suiClient = useSuiClient();
-  const wallets = useWallets();
-  // Find a wallet that supports the Sui sign and execute transaction feature
-  const walletForTx = wallets.find((w: any) =>
-    w.features && typeof w.features['sui:signAndExecuteTransactionBlock']?.signAndExecuteTransactionBlock === 'function'
-  );
+  const dAppKit = useSuiDAppKit();
+  const account = useCurrentAccount();
 
   // Wallet-based initialization handler
   const handleInitializeRegistry = async () => {
@@ -29,11 +26,10 @@ export default function InitializeRegistry() {
     setError(null);
     setSuccess(false);
     try {
-      if (!walletForTx) {
-        throw new Error("No compatible wallet found. Please connect a supported Sui wallet.");
+      if (!account) {
+        throw new Error("Please connect a Sui wallet first.");
       }
-      // Pass the wallet object to initializeRegistry; it should use the features property to sign/execute
-      const newRegistryId = await initializeRegistry(walletForTx, suiClient);
+      const newRegistryId = await initializeRegistry(dAppKit, suiClient, account.address);
       setRegistryId(newRegistryId);
       setSuccess(true);
     } catch (err: any) {
@@ -45,7 +41,7 @@ export default function InitializeRegistry() {
 
 
   const handleCopyCommand = () => {
-    const command = `sui client call --package ${SUI_CONFIG.PACKAGE_ID} --module crowdfunding --function init --gas-budget 10000000`;
+    const command = `sui client call --package ${SUI_CONFIG.PACKAGE_ID} --module crowdfunding --function initialize_registry --gas-budget 10000000`;
     navigator.clipboard.writeText(command);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -91,7 +87,7 @@ export default function InitializeRegistry() {
               <div className="flex flex-col gap-4 items-center">
                 <WalletConnectButton />
                 <Button
-                  disabled={!walletForTx || loading}
+                  disabled={!account || loading}
                   onClick={handleInitializeRegistry}
                   className="w-full max-w-xs"
                 >
@@ -115,7 +111,7 @@ export default function InitializeRegistry() {
               <h3 className="text-sm font-medium mb-2">Step 1: Run this command in your terminal</h3>
               <div className="relative">
                 <div className="bg-gray-900 text-gray-100 p-3 rounded-md font-mono text-xs overflow-x-auto">
-                  sui client call --package {SUI_CONFIG.PACKAGE_ID} --module crowdfunding --function init --gas-budget 10000000
+                  sui client call --package {SUI_CONFIG.PACKAGE_ID} --module crowdfunding --function initialize_registry --gas-budget 10000000
                 </div>
                 <button
                   onClick={handleCopyCommand}

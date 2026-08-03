@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
-import { useSuiClient } from '@mysten/dapp-kit';
+import { useSuiClient } from '@/hooks/useSuiDApp';
 import { getCampaignDetails } from '@/lib/sui-campaigns';
 
 // Key for local storage

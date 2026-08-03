@@ -1,5 +1,5 @@
 import React from 'react';
-import { WalletProvider } from '@mysten/dapp-kit';
+import { WalletProvider } from '@/hooks/useSuiDApp';
 
 interface SuiWalletProviderProps {
   children: React.ReactNode;

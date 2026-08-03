@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { useCurrentAccount } from '@mysten/dapp-kit';
-import { useSuiClient } from '@mysten/dapp-kit';
+import { useCurrentAccount } from '@/hooks/useSuiDApp';
+import { useSuiClient } from '@/hooks/useSuiDApp';
 import { getUserDonationReceipts, DonationReceipt } from '../lib/sui-receipts';
 
 export function useDonationReceipts() {

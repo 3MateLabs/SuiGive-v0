@@ -3,7 +3,7 @@
 import Footer from "@/components/footer"
 import Link from "next/link"
 import { useState, useRef, useEffect } from "react"
-import { useCurrentWallet, ConnectButton, useCurrentAccount } from "@mysten/dapp-kit"
+import { useCurrentWallet, ConnectButton, useCurrentAccount } from "@/hooks/useSuiDApp"
 import { useSuiCampaigns } from "@/hooks/useSuiCampaigns"
 import { useRouter } from "next/navigation"
 import { toast } from "react-hot-toast"

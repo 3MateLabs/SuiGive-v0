@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { useCurrentAccount, useSuiClient } from "@mysten/dapp-kit";
+import { useCurrentAccount, useSuiClient } from "@/hooks/useSuiDApp";
 import { SUI_CONFIG } from "@/lib/sui-config";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -36,13 +36,10 @@ export default function SgUSDBalanceDisplay() {
       setIsLoading(true);
       
       // Query for sgUSD coins owned by the user
-      const coins = await client.getCoins({
-        owner: currentAccount.address,
-        coinType: `${SUI_CONFIG.PACKAGE_ID}::sg_usd::SG_USD`,
-      });
+      const coins = await client.coins(currentAccount.address, `${SUI_CONFIG.PACKAGE_ID}::sg_usd::SG_USD`);
 
       // Calculate total balance
-      const totalBalance = coins.data.reduce(
+      const totalBalance = coins.reduce(
         (acc, coin) => acc + BigInt(coin.balance),
         BigInt(0)
       );
